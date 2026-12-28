@@ -133,7 +133,9 @@ let private members =
           "Microsoft.FSharp.Core.Option", words "map bind defaultValue iter isSome isNone"
           "Microsoft.FSharp.Core.String", words "concat length"
           "Microsoft.FSharp.Core.Operators",
-          words "op_Addition op_Subtraction op_Multiply op_Division op_Modulus op_Equality op_Inequality op_LessThan op_LessThanOrEqual op_GreaterThan op_GreaterThanOrEqual op_BooleanAnd op_BooleanOr op_PipeRight op_PipeLeft op_ComposeRight op_Append op_UnaryNegation op_Range op_RangeStep not string int decimal max min fst snd ignore id abs"
+          words "op_Addition op_Subtraction op_Multiply op_Division op_Modulus op_Equality op_Inequality op_LessThan op_LessThanOrEqual op_GreaterThan op_GreaterThanOrEqual op_PipeRight op_PipeLeft op_ComposeRight op_Append op_UnaryNegation op_Range op_RangeStep not string int decimal max min fst snd ignore id abs"
+          // Bug fix 2026-12-28: && and || are declared in this module, not in Operators.
+          "Microsoft.FSharp.Core.IntrinsicOperators", words "op_BooleanAnd op_BooleanOr"
           "Microsoft.FSharp.Core.ExtraTopLevelOperators", words "sprintf"
           "Microsoft.FSharp.Collections.FSharpList", words "Length Head Tail IsEmpty Item"
           "Microsoft.FSharp.Core.FSharpOption", words "Value IsSome IsNone"
@@ -170,6 +172,10 @@ let private key (e: FSharpEntity) =
         if e.IsFSharpModule && name.EndsWith "Module" then name.Substring(0, name.Length - 6) else name
     e.AccessPath + "." + name
 
+/// The type behind an abbreviation such as `option`.
+let rec private behind (e: FSharpEntity) =
+    if e.IsFSharpAbbreviation then behind e.AbbreviatedType.TypeDefinition else e
+
 let private declaredIn (file: string) (symbol: FSharpSymbol) =
     match symbol.DeclarationLocation with
     | Some r when r.FileName = file -> Some r
@@ -186,7 +192,7 @@ let private allowedName (symbol: FSharpSymbol) =
         | None -> false
     | :? FSharpEntity as e -> e.IsNamespace || e.IsFSharpModule || types.Contains(key e)
     | :? FSharpField as f -> f.DeclaringEntity |> Option.exists (fun e -> records.Contains(key e))
-    | :? FSharpUnionCase as c -> unions.Contains(key c.ReturnType.TypeDefinition)
+    | :? FSharpUnionCase as c -> unions.Contains(key (behind c.ReturnType.TypeDefinition))
     | :? FSharpGenericParameter -> true
     | _ -> false
 
