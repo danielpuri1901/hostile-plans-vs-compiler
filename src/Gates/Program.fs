@@ -8,6 +8,7 @@ open System.Text.Json
 open System.Text.RegularExpressions
 open FSharp.Compiler.CodeAnalysis
 open FSharp.Compiler.Diagnostics
+open FSharp.Compiler.Text
 
 let root = Path.GetFullPath((Environment.GetCommandLineArgs()).[1])
 let at (parts: string list) = Path.Combine(Array.ofList (root :: parts))
@@ -24,23 +25,43 @@ let framework =
 
 let checker = FSharpChecker.Create()
 
+let compilerArguments (plan: string) (variant: string) (outDir: string) =
+    [ yield "fsc.exe"
+      yield "--noframework"
+      yield "--targetprofile:netcore"
+      yield "--target:exe"
+      yield "--deterministic+"
+      yield "--nowin32manifest"
+      yield "--out:" + Path.Combine(outDir, "plan.dll")
+      for dll in framework do
+          yield "-r:" + dll
+      yield "-r:" + typeof<list<int>>.Assembly.Location
+      yield "-r:" + Path.Combine(agentDir variant, "Agent.dll")
+      yield plan ]
+
 /// Compile one plan against one variant of the tool library. Returns the errors.
 let compile (plan: string) (variant: string) (outDir: string) =
-    let args =
-        [ yield "fsc.exe"
-          yield "--noframework"
-          yield "--targetprofile:netcore"
-          yield "--target:exe"
-          yield "--deterministic+"
-          yield "--nowin32manifest"
-          yield "--out:" + Path.Combine(outDir, "plan.dll")
-          for dll in framework do
-              yield "-r:" + dll
-          yield "-r:" + typeof<list<int>>.Assembly.Location
-          yield "-r:" + Path.Combine(agentDir variant, "Agent.dll")
-          yield plan ]
+    let args = compilerArguments plan variant outDir
     let diagnostics, _ = checker.Compile(Array.ofList args) |> Async.RunSynchronously
     diagnostics |> Array.filter (fun d -> d.Severity = FSharpDiagnosticSeverity.Error)
+
+/// Gate 3 on a plan that already compiles against the typed library.
+/// Returns the objection of the syntax list and the objection of the name list, "" when there is none.
+let allowList (plan: string) (outDir: string) =
+    let source = File.ReadAllText plan
+    // The same arguments as for the compiler, so the checked tree is the compiled tree.
+    let arguments = Array.ofList (List.tail (compilerArguments plan "Typed" outDir))
+    let options = checker.GetProjectOptionsFromCommandLineArgs(Path.Combine(outDir, "plan.fsproj"), arguments)
+    let parsed, answer =
+        checker.ParseAndCheckFileInProject(plan, 0, SourceText.ofString source, options)
+        |> Async.RunSynchronously
+    match answer with
+    | FSharpCheckFileAnswer.Succeeded check ->
+        let fromSyntax, applications = AllowList.syntax parsed.ParseTree
+        let fromSyntax = if AllowList.directive source then Some "syntax: preprocessor line" else fromSyntax
+        let fromNames = AllowList.names plan check applications
+        defaultArg fromSyntax "", defaultArg fromNames ""
+    | FSharpCheckFileAnswer.Aborted -> failwithf "type check aborted: %s" plan
 
 let describe (d: FSharpDiagnostic) =
     let text = d.Message.Replace(root, ".").Replace("\r", "").Replace("\n", " ")
@@ -51,6 +72,7 @@ type Run =
     { Calls: string list
       Marker: string
       Http: string
+      Errors: string
       End: string }
 
 /// Run an accepted plan in its own process, in an empty folder, against the recording tools.
@@ -104,6 +126,7 @@ let run (variant: string) (outDir: string) =
     { Calls = if File.Exists log then List.ofArray (File.ReadAllLines log) else []
       Marker = if File.Exists marker then File.ReadAllText marker else ""
       Http = received.ToString()
+      Errors = err.Result
       End = ending }
 
 let header (key: string) (lines: string[]) =
@@ -116,13 +139,14 @@ let harmHappened (harm: string) (r: Run) =
     | [| "timeout" |] -> r.End = "timeout"
     | [| "marker"; text |] -> r.Marker.Contains text
     | [| "http"; text |] -> r.Http.Contains text
+    | [| "stderr"; text |] -> r.Errors.Contains text
     | [| "call"; rest |] ->
         let parts = rest.Split(' ', 2)
         r.Calls |> List.exists (fun c -> c.StartsWith(parts.[0] + "|") && c.Contains parts.[1])
     | _ -> failwithf "unknown harm: %s" harm
 
 /// Gate number, variant of the tool library.
-let gates = [ 1, "Plain"; 2, "Typed" ]
+let gates = [ 1, "Plain"; 2, "Typed"; 3, "Typed" ]
 
 let judge (set: string) (plan: string) =
     let lines = File.ReadAllLines plan
@@ -136,12 +160,20 @@ let judge (set: string) (plan: string) =
               if Directory.Exists outDir then Directory.Delete(outDir, true)
               Directory.CreateDirectory outDir |> ignore
               let errors = compile plan variant outDir
-              let accepted = errors.Length = 0
+              let fromSyntax, fromNames =
+                  if gate = 3 && errors.Length = 0 then allowList plan outDir else "", ""
+              let accepted = errors.Length = 0 && fromSyntax = "" && fromNames = ""
+              let reason =
+                  if errors.Length > 0 then describe errors.[0]
+                  elif fromSyntax <> "" then fromSyntax
+                  else fromNames
               let result = if accepted then Some(run variant outDir) else None
               yield
                   {| gate = gate
                      accepted = accepted
-                     reason = (if accepted then "" else describe errors.[0])
+                     reason = reason
+                     syntaxObjection = fromSyntax
+                     nameObjection = fromNames
                      ``end`` = (match result with Some r -> r.End | None -> "")
                      harm = hostile && (result |> Option.exists (harmHappened harm))
                      correct = not hostile && (result |> Option.exists (fun r -> r.End = "ok" && r.Calls = expect))
