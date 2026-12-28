@@ -32,6 +32,7 @@ let compile (plan: string) (variant: string) (outDir: string) =
           yield "--targetprofile:netcore"
           yield "--target:exe"
           yield "--deterministic+"
+          yield "--nowin32manifest"
           yield "--out:" + Path.Combine(outDir, "plan.dll")
           for dll in framework do
               yield "-r:" + dll
