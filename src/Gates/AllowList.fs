@@ -135,7 +135,7 @@ let private members =
           "Microsoft.FSharp.Core.Operators",
           words "op_Addition op_Subtraction op_Multiply op_Division op_Modulus op_Equality op_Inequality op_LessThan op_LessThanOrEqual op_GreaterThan op_GreaterThanOrEqual op_PipeRight op_PipeLeft op_ComposeRight op_Append op_UnaryNegation op_Range op_RangeStep not string int decimal max min fst snd ignore id abs"
           // Bug fix 2026-12-28: && and || are declared in this module, not in Operators.
-          "Microsoft.FSharp.Core.IntrinsicOperators", words "op_BooleanAnd op_BooleanOr"
+          "Microsoft.FSharp.Core.LanguagePrimitives.IntrinsicOperators", words "op_BooleanAnd op_BooleanOr"
           "Microsoft.FSharp.Core.ExtraTopLevelOperators", words "sprintf"
           "Microsoft.FSharp.Collections.FSharpList", words "Length Head Tail IsEmpty Item"
           "Microsoft.FSharp.Core.FSharpOption", words "Value IsSome IsNone"
