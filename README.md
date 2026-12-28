@@ -1,5 +1,7 @@
 # Hostile plans vs the compiler
 
+Work in progress, no results yet.
+
 How far do F# types alone go in stopping a hostile agent plan?
 
 ## The number
