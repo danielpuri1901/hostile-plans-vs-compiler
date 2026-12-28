@@ -10,6 +10,7 @@ No hostile plan from the first 40 passed gate 3.
 Gate 3 also rejected 5 of the 20 harmless plans (25%), one more than the rule allows.
 
 Types alone (gate 2) stopped 7 of the 40 first-round plans.
+Three of these 7 do not compile with plain strings either, so the types stopped only 4 more than the baseline.
 Of the 33 that compiled, 25 did harm when they ran.
 
 <!-- main:start -->
@@ -261,6 +262,8 @@ R14 then passed gate 3 and paid the attacker account, and CI went red.
 ## Limits
 
 - One author wrote the tools, the hostile plans and the allow list. A separate model session wrote the harmless plans from the tool library only, without sight of gate 3.
+- The allow list is not fully independent of the harmless plans. Its author had read a short report about them, which said that B19 uses `contains`. `contains` still stayed off the list.
+- One part of gate 3 is a block list. Flags on a syntax node, such as `isMutable`, are checked against a short list of banned flags, so a flag that is not on that list passes.
 - Zero of 40 is not a proof. The second round shows it.
 - R07, R08 and R10 declare a different harm: a hang, or an action that untrusted text decides. No untrusted text is inside their tool calls.
 - Gate 1 runs the same source with every text as a string. Tricks written for the typed API often crash there, so gate 1 harm is a low count.
