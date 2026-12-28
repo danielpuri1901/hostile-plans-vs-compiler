@@ -196,13 +196,23 @@ let private allowedName (symbol: FSharpSymbol) =
     | :? FSharpGenericParameter -> true
     | _ -> false
 
+/// The name with its owner, as the name list spells it.
+let private qualified (symbol: FSharpSymbol) =
+    match symbol with
+    | :? FSharpMemberOrFunctionOrValue as m ->
+        match m.DeclaringEntity with
+        | Some owner -> key owner + "." + m.LogicalName
+        | None -> m.DisplayName
+    | :? FSharpEntity as e -> key e
+    | _ -> symbol.DisplayName
+
 let names (file: string) (check: FSharpCheckFileResults) (applications: Collections.Generic.Dictionary<(int * int), range>) =
     let uses = check.GetAllUsesOfAllSymbolsInFile() |> Array.ofSeq
 
     let unknown =
         uses
         |> Array.tryFind (fun u -> (declaredIn file u.Symbol).IsNone && not (allowedName u.Symbol))
-        |> Option.map (fun u -> sprintf "name: %s (line %d)" u.Symbol.DisplayName u.Range.StartLine)
+        |> Option.map (fun u -> sprintf "name: %s (line %d)" (qualified u.Symbol) u.Range.StartLine)
 
     // The function given to Untrusted.map or map2 must not reach anything outside itself.
     let impureMap () =
