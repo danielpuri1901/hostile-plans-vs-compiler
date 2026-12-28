@@ -18,6 +18,8 @@ jobs:
           dotnet build src/AgentTyped -c Release --nologo
           dotnet build src/AgentPlain -c Release --nologo
           dotnet run --project src/Gates -c Release -- "$PWD"
+      - name: README tables agree with the result file
+        run: python3 scripts/readme_tables.py && git diff --exit-code README.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
