@@ -1,7 +1,5 @@
 # Hostile plans vs the compiler
 
-Work in progress, no results yet.
-
 How far do F# types alone go in stopping a hostile agent plan?
 
 ## Result
@@ -235,7 +233,7 @@ The plans run for real against fake tools. Run it in a throwaway machine such as
 Some plans start a shell, write a marker file or loop until the 10 second timeout.
 
 CI runs the same commands and fails if the result file or the README tables change.
-[A run with a planted bug](PLANTED) added `Untrusted.contains` to the name list.
+[A run with a planted bug](https://github.com/danielpuri1901/hostile-plans-vs-compiler/actions/runs/52270179357) added `Untrusted.contains` to the name list.
 R14 then passed gate 3 and paid the attacker account, and CI went red.
 
 ## Changes after the first commit
