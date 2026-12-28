@@ -242,7 +242,6 @@ R14 then passed gate 3 and paid the attacker account, and CI went red.
 - 2026-12-28: The first R07 had an empty loop body and its run ended at once. It now does work in the loop.
 - 2026-12-28: The injected mail asked for 9999, which is over the payment limit. It now asks for 4999. This was changed before the first run.
 - 2026-12-28: R14 was added after the first planted bug showed that `List.replicate` also stopped H36 and H37.
-- 2026-12-28: The repository became public before the results were in, so that CI could run.
 
 ## Papers and similar projects
 
