@@ -1,28 +1,17 @@
 # hostile-plans-vs-compiler
 
-**Can a strict programming language stop a malicious AI agent? Not on its own.**
+**Test of a type system as a guardrail for agent-written code (F#)**
 
-Some agents write a small program and then run it.
-If an attacker tricks the agent, that program can do harm.
-F# can mark a text from outside as "not trusted" and refuse to use it, for example as the account for a payment.
-This project tests that with 40 malicious and 20 harmless programs.
+Some agents write a program and then run it.
+After a prompt injection, that program can be malicious.
+Here, data from outside gets its own type, `Untrusted`, and the compiler rejects a program that passes it to a tool such as a payment.
+This is called information-flow control.
+F# has a strict type system, and its compiler is also a library that can inspect code before it runs.
 
-**Result:**
-
-| Protection | Malicious programs that got through |
-|---|---|
-| none, the program only has to build | 37 of 40 |
-| F# types | 33 of 40 |
-| F# types and a list of allowed commands | 0 of 40 |
-
-Then came 14 new attacks against that list, and 4 got through.
-The list also blocked 5 of the 20 harmless programs.
-So the idea failed its own test.
-
-**Why F#:** F# is a strict language from Microsoft that checks a program before it runs.
-The test shows where that ends: a program can go around the types.
-
-**Limit:** the same author wrote the attacks and the protection.
+I tested 40 malicious and 20 harmless programs.
+With no protection 37 malicious programs got through, with types 33, and with types plus an allowlist of permitted code none.
+Then 14 new attacks were written against the allowlist, and 4 got through.
+The allowlist also blocked 5 of the 20 harmless programs.
 
 <details>
 <summary>How to run it, all numbers, and how it was tested</summary>
